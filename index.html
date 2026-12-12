@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buy &amp; Sell Signals</title>
+<meta name="description" content="The latest automated buy and sell signals, and what a fixed amount on each would have made.">
+<style>
+  :root { --bg:#f3f6fa; --panel:#fff; --ink:#1b2330; --muted:#637083; --line:#dde3ea; --head:#1d3557; --accent:#2e6db4;
+          --up:#1a7f37; --down:#c62828; --upbg:#e7f6ec; --downbg:#fdecec; --openbg:#fff8e1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e131a; --panel:#161d27; --ink:#e3e9f1; --muted:#98a6b8; --line:#2a3544; --head:#14233a; --accent:#6aa7ec;
+            --up:#4cc274; --down:#ff7a7a; --upbg:rgba(76,194,116,.12); --downbg:rgba(255,122,122,.12); --openbg:rgba(255,200,60,.10); }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--head); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; }
+  header .sub { color:#c9d6e6; font-size:13px; }
+  header .upd { margin-left:auto; font-size:12.5px; color:#c9d6e6; text-align:right; }
+  main { padding:16px 22px 30px; max-width:1500px; margin:0 auto; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  label.f { display:flex; flex-direction:column; font-size:12px; font-weight:600; color:var(--muted); gap:3px; }
+  input, select, button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:6px 9px; }
+  input.amt { width:120px; font-size:16px; font-weight:700; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; border-right:1px solid var(--line); padding:6px 11px; }
+  .seg button:last-child { border-right:0; } .seg button.on { background:var(--accent); color:#fff; }
+  .cards { display:flex; flex-wrap:wrap; gap:10px; }
+  .card { flex:1 1 150px; border:1px solid var(--line); border-radius:9px; padding:8px 12px; background:var(--panel); min-width:140px; }
+  .card .k { font-size:12px; color:var(--muted); } .card .v { font-size:19px; font-weight:700; }
+  .card .s { font-size:12px; color:var(--muted); }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .tblwrap { overflow:auto; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:7px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--panel); font-size:12px; color:var(--muted); user-select:none; cursor:pointer; z-index:1; }
+  th.drag-over { box-shadow:inset 3px 0 0 var(--accent); }
+  th .arr { font-size:10px; margin-left:3px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.open td { background:var(--openbg); }
+  tbody tr:hover td { filter:brightness(.97); }
+  td.sym { font-weight:700; } td.sym a { color:inherit; text-decoration:none; } td.sym a:hover { text-decoration:underline; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:9px; font-size:11.5px; font-weight:600; }
+  .tag.open { background:#ffe9a8; color:#6b4b00; } .tag.closed { background:var(--line); color:var(--ink); }
+  tfoot td { font-weight:700; border-top:2px solid var(--line); border-bottom:0; }
+  .colmenu { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.18);
+    padding:8px 10px; z-index:10; max-height:70vh; overflow:auto; }
+  .colmenu label { display:block; padding:3px 2px; cursor:pointer; white-space:nowrap; }
+  .recent { display:flex; flex-wrap:wrap; gap:6px; }
+  .recent > span { border:1px solid var(--line); border-radius:7px; padding:3px 8px; font-size:12.5px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  footer { max-width:1500px; margin:0 auto; padding:0 22px 30px; color:var(--muted); font-size:12px; }
+  .err { color:var(--down); }
+  @media (max-width: 700px) { header, main { padding-left:10px; padding-right:10px; } .card { flex:1 1 calc(50% - 10px); min-width:0; } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Buy &amp; Sell Signals</h1><div class="sub">The latest automated signals, and what a fixed amount on each buy would have made or lost.</div></div>
+  <div class="upd" id="upd">Loading&hellip;</div>
+</header>
+<main>
+  <div class="panel controls">
+    <label class="f" title="Each buy signal gets this amount (fractional shares). Saved in this browser.">Amount per buy ($)
+      <input class="amt" id="amt" type="number" min="1" step="50" value="500"></label>
+    <label class="f">Show the last
+      <select id="nShow"><option value="10">10 buys</option><option value="25">25 buys</option><option value="50" selected>50 buys</option><option value="100">100 buys</option><option value="0">all of them</option></select></label>
+    <label class="f">Trades<span class="seg" id="flt"><button data-f="all">All</button><button data-f="closed">Sold</button><button data-f="open">Still open</button></span></label>
+    <button id="colBtn" title="Show or hide columns (drag a column's heading to move it)">Columns &#9662;</button>
+    <span class="small muted" style="margin-left:auto">Click a heading to sort &middot; drag it to move it</span>
+  </div>
+  <div class="cards panel" id="cards"></div>
+  <div class="panel"><div class="small muted" style="margin-bottom:6px"><b>Latest signals</b> (newest first)</div><div class="recent" id="recent"></div></div>
+  <div class="panel tblwrap"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="small muted" id="note" style="margin-top:8px"></div></div>
+</main>
+<footer id="disc"></footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("sig:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sig:" + k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const smoney = v => (v > 0 ? "+" : "") + money(v);
+const pct = v => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const px = v => v == null ? "&ndash;" : "$" + (+v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: v < 1 ? 4 : 2});
+const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+const TZ = (() => { try { return new Intl.DateTimeFormat(undefined, {timeZoneName: "short"}).formatToParts(new Date()).find(p => p.type === "timeZoneName").value; } catch (e) { return ""; } })();
+const when = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString(undefined, {month: "2-digit", day: "2-digit", year: "numeric"}) + " " + d.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}); };
+const dayOnly = s => { const [y, m, d] = s.split("-"); return `${m}-${d}-${y}`; };
+
+// ---------------------------------------------------------------- where the data comes from
+function sources() {
+  const q = new URLSearchParams(location.search).get("src");
+  if (q) return [q];
+  const h = location.hostname;
+  if (h.endsWith(".github.io")) {                          // GitHub Pages: owner.github.io/repo/
+    const owner = h.split(".")[0], seg = location.pathname.split("/").filter(Boolean)[0];
+    const repo = seg && !seg.includes(".") ? seg : h;
+    return [`https://api.github.com/repos/${owner}/${repo}/contents/signals.json?ref=data`,     // newest (no cache)
+            `https://raw.githubusercontent.com/${owner}/${repo}/data/signals.json`];          // fallback (cached a few minutes)
+  }
+  return ["/api/public/feed"];                             // preview inside Stock Hub
+}
+async function fetchData() {
+  let last;
+  for (const u of sources()) {
+    try {
+      const r = await fetch(u + (u.includes("?") ? "&" : "?") + "_=" + Date.now(), {headers: u.includes("api.github.com") ? {Accept: "application/vnd.github.raw+json"} : {}, cache: "no-store"});
+      if (!r.ok) throw new Error(`${r.status}`);
+      return await r.json();
+    } catch (e) { last = e; }
+  }
+  throw last || new Error("no data");
+}
+
+// ---------------------------------------------------------------- columns
+const COLS = [
+  {k: "chart", label: "Chart", sort: false},
+  {k: "sym", label: "Ticker"},
+  {k: "name", label: "Company"},
+  {k: "status", label: "Status"},
+  {k: "buyT", label: "Buy signal", title: "When the buy signal hit (your local time)"},
+  {k: "buyP", label: "Buy price", num: true},
+  {k: "exitT", label: "Sell signal", title: "When it was sold, or still open"},
+  {k: "exitP", label: "Sell price", num: true},
+  {k: "now", label: "Price now", num: true},
+  {k: "pct", label: "Change", num: true},
+  {k: "pl", label: "Profit / loss", num: true, title: "On the amount per buy above"},
+  {k: "value", label: "Worth now", num: true, hide: true},
+  {k: "shares", label: "Shares", num: true, hide: true},
+  {k: "days", label: "Days held", num: true},
+  {k: "kind", label: "Sold by", hide: true},
+  {k: "buyF", label: "Buy formula", hide: true},
+  {k: "sellF", label: "Sell formula", hide: true},
+];
+const lay = () => Object.assign({order: COLS.map(c => c.k), hidden: COLS.filter(c => c.hide).map(c => c.k), sort: {k: "buyT", dir: -1}}, store.get("layout", {}));
+function cols() {
+  const L = lay(), known = new Set(COLS.map(c => c.k));
+  const order = L.order.filter(k => known.has(k)).concat(COLS.map(c => c.k).filter(k => !L.order.includes(k)));
+  return order.map(k => COLS.find(c => c.k === k)).filter(c => !L.hidden.includes(c.k));
+}
+
+// ---------------------------------------------------------------- the rows
+let DATA = null;
+function rows() {
+  const amt = Math.max(0, +$("amt").value || 0), n = +$("nShow").value, f = store.get("filter", "all");
+  let list = (DATA.trades || []).slice(0, n || undefined).map(t => {
+    const exit = t.exit, endP = exit ? exit.p : t.now, sh = t.buy.p ? amt / t.buy.p : 0;
+    const endT = exit ? (exit.t ? new Date(exit.t) : new Date(exit.day + "T20:00:00Z")) : new Date();
+    return {t, sym: t.sym, name: t.name || "", status: exit ? "Sold" : "Open", open: !exit,
+      buyT: t.buy.t, buyP: t.buy.p, exitT: exit ? (exit.t || exit.day) : "", exitP: exit ? exit.p : null, now: t.now,
+      pct: endP ? (endP / t.buy.p - 1) * 100 : null, pl: endP ? sh * (endP - t.buy.p) : null, value: endP ? sh * endP : null,
+      shares: sh, days: Math.max(0, Math.round((endT - new Date(t.buy.t)) / 864e5)), kind: exit ? exit.kind : "", buyF: t.buy.formula || "",
+      sellF: exit ? exit.formula || "" : ""};
+  });
+  if (f !== "all") list = list.filter(r => f === "open" ? r.open : !r.open);
+  const {k, dir} = lay().sort;
+  list.sort((a, b) => { const x = a[k], y = b[k]; if (x == null || x === "") return 1; if (y == null || y === "") return -1;
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * dir; });
+  return {list, amt};
+}
+function spark(t) {
+  const p = t.spark || []; if (p.length < 2) return "";
+  const W = 92, H = 26, lo = Math.min(...p), hi = Math.max(...p), rg = hi - lo || 1;
+  const x = i => 2 + (W - 4) * i / (p.length - 1), y = v => H - 3 - (H - 6) * (v - lo) / rg;
+  const end = p[p.length - 1], c = end >= t.buy.p ? "var(--up)" : "var(--down)", bi = Math.min(t.spark_buy || 0, p.length - 1);
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="${c}" stroke-width="1.6" points="${p.map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ")}"/>
+    <circle cx="${x(bi)}" cy="${y(p[bi])}" r="2.6" fill="var(--accent)"/><circle cx="${x(p.length - 1)}" cy="${y(end)}" r="2.4" fill="${c}"/></svg>`;
+}
+function cell(c, r) {
+  switch (c.k) {
+    case "chart": return spark(r.t);
+    case "sym": return `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(r.sym)}" target="_blank" rel="noopener">${esc(r.sym)}</a>`;
+    case "status": return `<span class="tag ${r.open ? "open" : "closed"}">${r.open ? "Open" : "Sold"}</span>`;
+    case "buyT": return esc(when(r.buyT));
+    case "exitT": return r.open ? '<span class="muted">not sold yet</span>' : esc(r.exitT.length > 10 ? when(r.exitT) : dayOnly(r.exitT) + " close");
+    case "buyP": case "exitP": case "now": return px(r[c.k]);
+    case "pct": return r.pct == null ? "&ndash;" : `<span class="${cls(r.pct)}">${pct(r.pct)}</span>`;
+    case "pl": return r.pl == null ? "&ndash;" : `<span class="${cls(r.pl)}">${smoney(r.pl)}</span>` + (r.open ? ' <span class="small muted">so far</span>' : "");
+    case "value": return r.value == null ? "&ndash;" : money(r.value);
+    case "shares": return r.shares.toFixed(r.shares < 10 ? 3 : 2);
+    case "days": return String(r.days);
+    default: return esc(r[c.k] ?? "");
+  }
+}
+
+// ---------------------------------------------------------------- draw
+function draw() {
+  if (!DATA) return;
+  const C = cols(), {list, amt} = rows(), L = lay();
+  $("tbl").tHead.innerHTML = "<tr>" + C.map(c => `<th data-k="${c.k}" draggable="true" class="${c.num ? "num" : ""}" title="${esc(c.title || "")}">${esc(c.label)}${L.sort.k === c.k ? `<span class="arr">${L.sort.dir > 0 ? "&#9650;" : "&#9660;"}</span>` : ""}</th>`).join("") + "</tr>";
+  $("tbl").tBodies[0].innerHTML = list.map(r => `<tr class="${r.open ? "open" : ""}">` + C.map(c => `<td class="${c.num ? "num" : ""} ${c.k === "sym" ? "sym" : ""}" ${c.k === "name" ? `title="${esc(r.name)}"` : ""}>${cell(c, r)}</td>`).join("") + "</tr>").join("")
+    || `<tr><td colspan="${C.length}" class="muted">No signals in this view yet.</td></tr>`;
+  // totals under the table
+  const closed = list.filter(r => !r.open && r.pl != null), open = list.filter(r => r.open && r.pl != null);
+  const sum = a => a.reduce((s, r) => s + r.pl, 0), cP = sum(closed), oP = sum(open);
+  const foot = (label, a, total) => `<tr>` + C.map((c, i) => {
+    if (i === 0) return `<td>${label}</td>`;
+    if (c.k === "pl") return `<td class="num"><span class="${cls(total)}">${smoney(total)}</span></td>`;
+    if (c.k === "pct") { const inv = a.length * amt; return `<td class="num"><span class="${cls(total)}">${inv ? pct(total / inv * 100) : ""}</span></td>`; }
+    if (c.k === "value") return `<td class="num">${money(a.length * amt + total)}</td>`;
+    if (c.k === "sym") return `<td>${a.length} trade${a.length === 1 ? "" : "s"}</td>`;
+    if (c.k === "buyP") return `<td class="num small muted">${money(a.length * amt)} in</td>`;
+    return "<td></td>"; }).join("") + "</tr>";
+  $("tbl").tFoot.innerHTML = foot("Sold", closed, cP) + foot("Still open", open, oP) + foot("All", closed.concat(open), cP + oP);
+  cards(list, amt);
+  $("note").innerHTML = `Each buy gets ${money(amt)} at the buy signal's price (fractional shares), and is sold at the sell signal's price. Open trades use the latest price. No fees, slippage or taxes.`;
+}
+function cards(list, amt) {
+  const closed = list.filter(r => !r.open && r.pl != null), open = list.filter(r => r.open && r.pl != null);
+  const wins = closed.filter(r => r.pl > 0), losses = closed.filter(r => r.pl <= 0);
+  const avg = a => a.length ? a.reduce((s, r) => s + r.pct, 0) / a.length : null;
+  const cP = closed.reduce((s, r) => s + r.pl, 0), oP = open.reduce((s, r) => s + r.pl, 0);
+  const best = closed.reduce((b, r) => !b || r.pct > b.pct ? r : b, null), worst = closed.reduce((b, r) => !b || r.pct < b.pct ? r : b, null);
+  const days = closed.length ? closed.reduce((s, r) => s + r.days, 0) / closed.length : null;
+  const lb = (DATA.recent || []).find(s => s.side === "buy"), ls = (DATA.recent || []).find(s => s.side === "sell");
+  const card = (k, v, s, c) => `<div class="card"><div class="k">${k}</div><div class="v ${c || ""}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  $("cards").innerHTML = [
+    card("Sold trades: profit / loss", closed.length ? smoney(cP) : "&ndash;", closed.length ? `${closed.length} trades, ${pct(cP / (closed.length * amt || 1) * 100)} on ${money(closed.length * amt)}` : "none sold yet", cls(cP)),
+    card("Win rate", closed.length ? Math.round(wins.length / closed.length * 100) + "%" : "&ndash;", closed.length ? `${wins.length} won, ${losses.length} lost` : ""),
+    card("Average win / loss", (avg(wins) == null ? "&ndash;" : `<span class="up">${pct(avg(wins))}</span>`) + " / " + (avg(losses) == null ? "&ndash;" : `<span class="down">${pct(avg(losses))}</span>`), ""),
+    card("Best / worst", best ? `<span class="${cls(best.pct)}">${esc(best.sym)} ${pct(best.pct)}</span>` : "&ndash;", worst ? `worst: <span class="${cls(worst.pct)}">${esc(worst.sym)} ${pct(worst.pct)}</span>` : ""),
+    card("Average days held", days == null ? "&ndash;" : days.toFixed(1), "sold trades"),
+    card("Open trades so far", open.length ? smoney(oP) : "&ndash;", `${open.length} still open`, cls(oP)),
+    card("Latest buy signal", lb ? esc(lb.sym) : "&ndash;", lb ? `${esc(when(lb.t))} at ${px(lb.p)}` : ""),
+    card("Latest sell signal", ls ? esc(ls.sym) : "&ndash;", ls ? `${esc(when(ls.t))} at ${px(ls.p)}` : ""),
+  ].join("");
+  $("recent").innerHTML = (DATA.recent || []).slice(0, 12).map(s => `<span><b class="${s.side === "buy" ? "up" : "down"}">${s.side === "buy" ? "BUY" : "SELL"}</b> ${esc(s.sym)} ${px(s.p)} <span class="muted">${esc(when(s.t))}</span></span>`).join("") || '<span class="muted">none yet</span>';
+}
+
+// ---------------------------------------------------------------- sorting, moving and hiding columns
+$("tbl").tHead.addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  const c = COLS.find(x => x.k === th.dataset.k); if (!c || c.sort === false) return;
+  const L = lay(); L.sort = {k: c.k, dir: L.sort.k === c.k ? -L.sort.dir : (c.num || c.k.endsWith("T") ? -1 : 1)}; store.set("layout", L); draw();
+});
+let dragK = null;
+$("tbl").tHead.addEventListener("dragstart", e => { const th = e.target.closest("th"); dragK = th && th.dataset.k; e.dataTransfer.effectAllowed = "move"; });
+$("tbl").tHead.addEventListener("dragover", e => { const th = e.target.closest("th"); if (!th || !dragK) return; e.preventDefault();
+  document.querySelectorAll("th.drag-over").forEach(x => x.classList.remove("drag-over")); th.classList.add("drag-over"); });
+$("tbl").tHead.addEventListener("drop", e => {
+  e.preventDefault(); const th = e.target.closest("th"); if (!th || !dragK || th.dataset.k === dragK) return;
+  const L = lay(), all = L.order.filter(k => COLS.some(c => c.k === k)).concat(COLS.map(c => c.k).filter(k => !L.order.includes(k)));
+  all.splice(all.indexOf(dragK), 1); all.splice(all.indexOf(th.dataset.k), 0, dragK); L.order = all; store.set("layout", L); dragK = null; draw();
+});
+$("tbl").tHead.addEventListener("dragend", () => { dragK = null; document.querySelectorAll("th.drag-over").forEach(x => x.classList.remove("drag-over")); });
+$("colBtn").onclick = e => {
+  e.stopPropagation(); const old = document.querySelector(".colmenu"); if (old) { old.remove(); return; }
+  const L = lay(), m = document.createElement("div"); m.className = "colmenu";
+  m.innerHTML = COLS.map(c => `<label><input type="checkbox" data-k="${c.k}" ${L.hidden.includes(c.k) ? "" : "checked"}> ${esc(c.label)}</label>`).join("") +
+    `<hr style="border:0;border-top:1px solid var(--line)"><button id="colReset" style="width:100%">Reset layout</button>`;
+  const r = $("colBtn").getBoundingClientRect(); m.style.left = (r.left + scrollX) + "px"; m.style.top = (r.bottom + scrollY + 4) + "px";
+  document.body.appendChild(m);
+  m.onclick = ev => ev.stopPropagation();
+  m.querySelectorAll("input").forEach(i => i.onchange = () => { const L2 = lay(); L2.hidden = [...m.querySelectorAll("input:not(:checked)")].map(x => x.dataset.k); store.set("layout", L2); draw(); });
+  $("colReset").onclick = () => { store.set("layout", {}); m.remove(); draw(); };
+};
+document.addEventListener("click", () => { const m = document.querySelector(".colmenu"); if (m) m.remove(); });
+
+// ---------------------------------------------------------------- settings remembered in this browser
+$("amt").value = store.get("amount", 500);
+$("amt").oninput = () => { store.set("amount", +$("amt").value || 0); draw(); };
+$("nShow").value = String(store.get("n", 50));
+$("nShow").onchange = () => { store.set("n", +$("nShow").value); draw(); };
+const segOn = () => document.querySelectorAll("#flt button").forEach(b => b.classList.toggle("on", b.dataset.f === store.get("filter", "all")));
+document.querySelectorAll("#flt button").forEach(b => b.onclick = () => { store.set("filter", b.dataset.f); segOn(); draw(); });
+segOn();
+
+// ---------------------------------------------------------------- load, and refresh every 2 minutes
+async function load() {
+  try {
+    DATA = await fetchData();
+    $("disc").textContent = DATA.disclaimer || "";
+    draw(); ago();
+  } catch (e) { $("upd").innerHTML = `<span class="err">Couldn't load the signals (${esc(e.message)}). Trying again shortly.</span>`; }
+}
+function ago() {
+  if (!DATA) return;
+  const m = Math.round((Date.now() - new Date(DATA.generated_at)) / 60000);
+  $("upd").innerHTML = `Updated ${m < 1 ? "just now" : m + " min ago"}<br><span class="small">${esc(when(DATA.generated_at))} ${esc(TZ)} &middot; times in your time zone</span>`;
+}
+load(); setInterval(load, 120000); setInterval(ago, 30000);
+</script>
+</body>
+</html>
