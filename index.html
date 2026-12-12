@@ -7,10 +7,10 @@
 <meta name="description" content="The latest automated buy and sell signals, and what a fixed amount on each would have made.">
 <style>
   :root { --bg:#f3f6fa; --panel:#fff; --ink:#1b2330; --muted:#637083; --line:#dde3ea; --head:#1d3557; --accent:#2e6db4;
-          --up:#1a7f37; --down:#c62828; --upbg:#e7f6ec; --downbg:#fdecec; --openbg:#fff8e1; }
+          --up:#1a7f37; --down:#c62828; --upbg:#e7f6ec; --downbg:#fdecec; --openbg:#e6f6e9; --soldbg:#fff8dc; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#0e131a; --panel:#161d27; --ink:#e3e9f1; --muted:#98a6b8; --line:#2a3544; --head:#14233a; --accent:#6aa7ec;
-            --up:#4cc274; --down:#ff7a7a; --upbg:rgba(76,194,116,.12); --downbg:rgba(255,122,122,.12); --openbg:rgba(255,200,60,.10); }
+            --up:#4cc274; --down:#ff7a7a; --upbg:rgba(76,194,116,.12); --downbg:rgba(255,122,122,.12); --openbg:rgba(76,194,116,.13); --soldbg:rgba(255,200,60,.11); }
   }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -41,10 +41,11 @@
   th .arr { font-size:10px; margin-left:3px; }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   tr.open td { background:var(--openbg); }
+  tr.sold td { background:var(--soldbg); }
   tbody tr:hover td { filter:brightness(.97); }
   td.sym { font-weight:700; } td.sym a { color:inherit; text-decoration:none; } td.sym a:hover { text-decoration:underline; }
   .tag { display:inline-block; padding:1px 7px; border-radius:9px; font-size:11.5px; font-weight:600; }
-  .tag.open { background:#ffe9a8; color:#6b4b00; } .tag.closed { background:var(--line); color:var(--ink); }
+  .tag.open { background:#bfe8c9; color:#14532d; } .tag.closed { background:#ffe9a8; color:#6b4b00; }
   tfoot td { font-weight:700; border-top:2px solid var(--line); border-bottom:0; }
   .colmenu { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.18);
     padding:8px 10px; z-index:10; max-height:70vh; overflow:auto; }
@@ -196,7 +197,7 @@ function draw() {
   if (!DATA) return;
   const C = cols(), {list, amt} = rows(), L = lay();
   $("tbl").tHead.innerHTML = "<tr>" + C.map(c => `<th data-k="${c.k}" draggable="true" class="${c.num ? "num" : ""}" title="${esc(c.title || "")}">${esc(c.label)}${L.sort.k === c.k ? `<span class="arr">${L.sort.dir > 0 ? "&#9650;" : "&#9660;"}</span>` : ""}</th>`).join("") + "</tr>";
-  $("tbl").tBodies[0].innerHTML = list.map(r => `<tr class="${r.open ? "open" : ""}">` + C.map(c => `<td class="${c.num ? "num" : ""} ${c.k === "sym" ? "sym" : ""}" ${c.k === "name" ? `title="${esc(r.name)}"` : ""}>${cell(c, r)}</td>`).join("") + "</tr>").join("")
+  $("tbl").tBodies[0].innerHTML = list.map(r => `<tr class="${r.open ? "open" : "sold"}">` + C.map(c => `<td class="${c.num ? "num" : ""} ${c.k === "sym" ? "sym" : ""}" ${c.k === "name" ? `title="${esc(r.name)}"` : ""}>${cell(c, r)}</td>`).join("") + "</tr>").join("")
     || `<tr><td colspan="${C.length}" class="muted">No signals in this view yet.</td></tr>`;
   // totals under the table
   const closed = list.filter(r => !r.open && r.pl != null), open = list.filter(r => r.open && r.pl != null);
