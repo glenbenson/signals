@@ -211,7 +211,8 @@ function draw() {
     return "<td></td>"; }).join("") + "</tr>";
   $("tbl").tFoot.innerHTML = foot("Sold", closed, cP) + foot("Still open", open, oP) + foot("All", closed.concat(open), cP + oP);
   cards(list, amt);
-  $("note").innerHTML = `Each buy gets ${money(amt)} at the buy signal's price (fractional shares), and is sold at the sell signal's price. Open trades use the latest price. No fees, slippage or taxes.`;
+  $("note").innerHTML = `Each buy gets ${money(amt)} at the buy signal's price (fractional shares), and is sold at the sell signal's price. Open trades use the latest price. No fees, slippage or taxes.` +
+    (DATA.since ? ` Signals from ${esc(new Date(DATA.since).toLocaleDateString(undefined, {month: "2-digit", day: "2-digit", year: "numeric", timeZone: "America/New_York"}))} on.` : "");
 }
 function cards(list, amt) {
   const closed = list.filter(r => !r.open && r.pl != null), open = list.filter(r => r.open && r.pl != null);
